@@ -49,11 +49,12 @@ export function RoleChips({ plan, compact }: { plan: DispatchPlan; compact?: boo
   )
 }
 
-export function AttentionRow({ item }: { item: AttentionItem }) {
+export function AttentionRow({ item, lead }: { item: AttentionItem; lead?: React.ReactNode }) {
   const open = useAttentionUI((u) => u.open)
   return (
     <button className="flex w-full items-center gap-3 rounded-2xl px-2 py-2.5 text-left transition hover:bg-white/40" onClick={() => open(item.key)}>
       <div className="min-w-0 flex-1">
+        {lead && <div className="mb-0.5 flex items-center gap-1.5">{lead}</div>}
         <p className="truncate text-[15px]">{item.title}</p>
         <p className="truncate text-xs text-soft">{item.subtitle}</p>
       </div>

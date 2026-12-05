@@ -84,6 +84,8 @@ export interface CompanyTask {
   tags: string[]
   /** Who in the AI Company owns / waits on this. */
   requestedBy: string
+  /** AI COS plan day (D03 → 3). Sources may set it; otherwise BECOMING reads "Dxx" from the title. */
+  planDay?: number | null
   /** Action only: suggested first steps from the company (Spark can refine). */
   steps?: string[]
   /** Review only. */
@@ -288,6 +290,8 @@ interface AttentionBase {
   outputKind?: BecomingOutputKind
   dueDate: LocalDate | null
   context: ContextPack | null
+  /** AI COS plan day for business items (D03 → 3), null when the task is not part of the plan. */
+  planDay?: number | null
 }
 
 export type AttentionItem =
