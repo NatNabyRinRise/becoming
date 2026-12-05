@@ -20,6 +20,7 @@ import { activate, microStepFor } from './spark'
 import { challengeIdea, frameDecision, frameReview } from './atlas'
 import { expandIdea } from './muse'
 import { contextPack, type NexusMemory } from './nexus'
+import { enforcePlanOrder, inPlanOrder, nextPlanDay, planDayFromTitle } from '../plan'
 
 /**
  * J — Chief of Staff. Orchestrator / Dispatcher / Synthesizer.
@@ -141,7 +142,7 @@ export function buildQueue(input: QueueInput): Queue {
     let score = PRIORITY_SCORE[t.priority] + urgency(t.dueDate, p.date)
     if (lowEnergy && t.effort === 'high') score -= 15
     if (t.estimatedMinutes <= capacity.focusMinutes) score += 5
-    const base = { key, title: t.title, minutes: t.estimatedMinutes, ref: t.ref, origin: 'ai_company' as const, dueDate: t.dueDate, context: nexus }
+    const base = { key, planDay: t.planDay ?? planDayFromTitle(t.title), title: t.title, minutes: t.estimatedMinutes, ref: t.ref, origin: 'ai_company' as const, dueDate: t.dueDate, context: nexus }
     if (t.mode === 'action') {
       items.push({
         ...base,
@@ -248,9 +249,11 @@ export function buildQueue(input: QueueInput): Queue {
   }
 
   items.sort((a, b) => b.score - a.score)
+  // AI COS plan: business work runs in day order, never skipping ahead
+  const ordered = enforcePlanOrder(items)
   const byType: Queue['byType'] = { do: [], review: [], decide: [], think: [], life: [] }
-  for (const it of items) byType[it.type].push(it)
-  return { capacity, items, byType, held }
+  for (const it of ordered) byType[it.type].push(it)
+  return { capacity, items: ordered, byType, held }
 }
 
 const STAGE_TH: Record<LabIdea['stage'], string> = {
@@ -295,7 +298,10 @@ export interface WindowPick {
 
 export function pickForWindow(q: Queue, minutes: number, exclude: string[] = []): WindowPick {
   const trace: string[] = []
-  const pool = q.items.filter((i) => !exclude.includes(i.key))
+  const open = q.items.filter((i) => !exclude.includes(i.key))
+  // never jump ahead in the AI COS plan: only the earliest open day is eligible
+  const next = nextPlanDay(open)
+  const pool = open.filter((i) => i.planDay == null || i.planDay === next)
   if (q.capacity.level === 'recovery' || minutes <= 0) {
     const life = pool.find((i) => i.type === 'life' && i.minutes <= Math.max(5, minutes))
     trace.push('Bloom: พลังงานต่ำ/ไม่มีเวลา → เลือกเรื่องชีวิตก่อน')
@@ -345,7 +351,7 @@ export function morningBriefing(q: Queue): MorningBriefing {
     if (tiny) picks.push(tiny)
   } else {
     let left = Math.max(c.focusMinutes, 10)
-    for (const it of [...q.byType.decide, ...q.byType.review, ...q.byType.do].sort((a, b) => b.score - a.score)) {
+    for (const it of inPlanOrder([...q.byType.decide, ...q.byType.review, ...q.byType.do])) {
       if (picks.length >= 2) break
       if (it.minutes <= left || picks.length === 0) {
         picks.push(it)
