@@ -1,10 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Pause, Play, Plus, RotateCcw, X } from 'lucide-react'
 import { PageHeader, Card } from '../../components/ui/controls'
 import { ProgressRing } from '../../components/graphics/ProgressRing'
 import { useRing } from './useRing'
 import { RING_MAX_MIN, RING_PRESETS, fmtRing, mascotPose, ringFraction, ringLeft, ringProgress } from '../../engine/ring'
-import { DesertScene } from './DesertScene'
 import { ComingMelt, SunSunRise } from './RingMascots'
 
 /** Ring colour gets more urgent as time runs out: calm plum → gold → rose in the last minute. */
@@ -33,17 +32,28 @@ export function RingPage() {
   const urgent = ring.status === 'running' && left <= 60
   const customMin = Math.min(RING_MAX_MIN, h * 60 + m)
   const pose = mascotPose(ringProgress(ring, now))
-  const RING = 240
-  const STROKE = 14
+  const scene = useRef<HTMLDivElement>(null)
+  const [box, setBox] = useState({ w: 360, h: 520 })
+  useEffect(() => {
+    const el = scene.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(([e]) => setBox({ w: e.contentRect.width, h: e.contentRect.height }))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  // The ring grows with the scene so the countdown reads from across the desk.
+  const RING = Math.round(Math.max(220, Math.min(box.w * 0.82, box.h * 0.6, 420)))
+  const STROKE = Math.round(RING / 18)
+  const timeSize = Math.round(RING * (left >= 3600 ? 0.17 : 0.22))
 
   return (
     <div className="mx-auto max-w-xl space-y-4">
       <PageHeader eyebrow="Ring" title="นับถอยหลัง" back />
 
-      <Card className="overflow-hidden !p-0">
-        <div className="relative flex justify-center px-4 pb-16 pt-6">
-          <DesertScene />
-          <div className={`relative rounded-full ${done || urgent ? 'anim-ring-pulse' : ''}`}>
+      <Card className="overflow-hidden !rounded-[1.25rem] !p-0">
+        <div ref={scene} className="ring-scene relative flex justify-center px-4 pt-[7%]">
+          <img src={`${import.meta.env.BASE_URL}assets/ring/desert.webp`} alt="" aria-hidden="true" draggable={false} className="absolute inset-0 h-full w-full select-none object-cover object-[50%_70%]" />
+          <div className={`relative h-fit rounded-full ${done || urgent ? 'anim-ring-pulse' : ''}`}>
             <ProgressRing
               value={idle ? 1 : done ? 0 : frac}
               size={RING}
@@ -55,11 +65,11 @@ export function RingPage() {
               <div className="absolute overflow-hidden rounded-full" style={{ inset: STROKE - 1 }}>
                 <SunSunRise pose={pose} done={done} />
               </div>
-              <div className="relative -mt-20">
-                <p className={`big-num tabular-nums ${left >= 3600 ? 'text-4xl' : 'text-5xl'} ${urgent ? 'text-[#a0465a]' : ''}`} role="timer">
+              <div className="relative" style={{ marginTop: -RING * 0.3 }}>
+                <p className={`big-num tabular-nums leading-none ${urgent ? 'text-[#a0465a]' : ''}`} style={{ fontSize: timeSize }} role="timer">
                   {done ? '00:00' : idle ? '--:--' : fmtRing(left)}
                 </p>
-                <p className="mt-1 text-xs text-soft">
+                <p className="mt-2 text-sm text-soft">
                   {done ? 'ครบเวลาแล้ว!' : ring.status === 'paused' ? 'พักอยู่' : idle ? 'เลือกเวลาด้านล่าง' : `จาก ${fmtRing(ring.durationSec)}`}
                 </p>
               </div>
