@@ -8,7 +8,7 @@ const glide = 'transform 900ms linear, opacity 900ms linear, width 900ms linear'
 export function SunSunRise({ pose, done }: { pose: MascotPose; done: boolean }) {
   return (
     <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-      <div className="absolute inset-0" style={{ background: 'radial-gradient(circle at 50% 70%, rgba(255,240,196,.85), rgba(244,226,246,.55) 55%, rgba(236,222,248,.35))' }} />
+      <div className="absolute inset-0" style={{ background: 'radial-gradient(circle at 50% 72%, rgba(255,240,196,.7), rgba(246,230,248,.45) 55%, rgba(240,226,250,.3))' }} />
       <div
         className="absolute left-1/2 w-[54%]"
         style={{
@@ -38,7 +38,7 @@ export function SunSunRise({ pose, done }: { pose: MascotPose; done: boolean }) 
 export function ComingMelt({ pose, running }: { pose: MascotPose; running: boolean }) {
   const melting = pose.blobScaleY < 0.999
   return (
-    <div className="pointer-events-none absolute bottom-[5%] left-[3%] w-[34%] max-w-[150px]" aria-hidden="true">
+    <div className="pointer-events-none absolute bottom-[6%] left-[4%] w-[30%] max-w-[190px]" aria-hidden="true">
       {/* puddle spreading to the right of the blob */}
       <svg
         className="absolute bottom-[-4%] left-[40%] h-[20%] overflow-visible"
