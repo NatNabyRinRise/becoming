@@ -38,7 +38,7 @@ export function SunSunRise({ pose, done }: { pose: MascotPose; done: boolean }) 
 export function ComingMelt({ pose, running }: { pose: MascotPose; running: boolean }) {
   const melting = pose.blobScaleY < 0.999
   return (
-    <div className="pointer-events-none absolute bottom-[6%] left-[4%] w-[30%] max-w-[190px]" aria-hidden="true">
+    <div className="pointer-events-none absolute bottom-[5%] left-[4%] w-[28%] max-w-[170px]" aria-hidden="true">
       {/* puddle spreading to the right of the blob */}
       <svg
         className="absolute bottom-[-4%] left-[40%] h-[20%] overflow-visible"
