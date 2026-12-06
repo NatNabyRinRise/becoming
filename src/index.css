@@ -89,3 +89,5 @@
 @media (prefers-reduced-motion: reduce) {
   .motion-system *, .motion-system *::before, .motion-system *::after { animation: none !important; transition-duration: 0.01ms !important; }
 }
+@keyframes wobble { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.03, 0.97); } }
+.anim-wobble { animation: wobble 2.4s ease-in-out infinite; transform-origin: 50% 100%; }

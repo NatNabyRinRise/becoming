@@ -84,3 +84,47 @@ export function fmtRing(sec: number): string {
 
 /** XP for finishing a round: only rounds of 5 minutes or more count. */
 export const ringXp = (durationSec: number) => (durationSec >= 5 * 60 ? 5 : 0)
+
+/**
+ * How far the round has gone, 0 at the start to 1 at the end. Idle shows the start pose,
+ * done shows the end pose. Drives the Ring mascots: SunSun rises, Coming melts.
+ */
+export function ringProgress(s: RingState, now: number): number {
+  if (s.status === 'idle') return 0
+  if (s.status === 'done') return 1
+  return Math.max(0, Math.min(1, 1 - ringFraction(s, now)))
+}
+
+export interface MascotPose {
+  /** SunSun's centre, as a fraction of the ring's inner height from the top (1.25 = hidden below). */
+  sunY: number
+  sunScale: number
+  /** Coming's blob, scaled from its bottom edge. */
+  blobScaleX: number
+  blobScaleY: number
+  /** The halo sinks and fades as Coming melts. */
+  haloDrop: number
+  haloOpacity: number
+  /** Puddle width as a fraction of Coming's width. */
+  puddle: number
+}
+
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t
+const easeOut = (t: number) => 1 - (1 - t) ** 1.6
+
+export function mascotPose(progress: number): MascotPose {
+  const p = Math.max(0, Math.min(1, progress))
+  const rise = easeOut(p)
+  // Melting: spreads a little wider first, then shrinks to a small flat remnant.
+  const sx = 1 + 0.25 * Math.sin(Math.PI * p * 0.8) - 0.75 * p * p
+  const sy = lerp(1, 0.2, p ** 0.9)
+  return {
+    sunY: lerp(1.2, 0.68, rise),
+    sunScale: lerp(0.86, 1, rise),
+    blobScaleX: Math.max(0.3, sx),
+    blobScaleY: sy,
+    haloDrop: lerp(0, 0.42, p),
+    haloOpacity: Math.max(0, 1 - p * 1.25),
+    puddle: lerp(0, 0.9, Math.sqrt(p)),
+  }
+}

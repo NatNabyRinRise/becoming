@@ -3,7 +3,9 @@ import { Pause, Play, Plus, RotateCcw, X } from 'lucide-react'
 import { PageHeader, Card } from '../../components/ui/controls'
 import { ProgressRing } from '../../components/graphics/ProgressRing'
 import { useRing } from './useRing'
-import { RING_MAX_MIN, RING_PRESETS, fmtRing, ringFraction, ringLeft } from '../../engine/ring'
+import { RING_MAX_MIN, RING_PRESETS, fmtRing, mascotPose, ringFraction, ringLeft, ringProgress } from '../../engine/ring'
+import { DesertScene } from './DesertScene'
+import { ComingMelt, SunSunRise } from './RingMascots'
 
 /** Ring colour gets more urgent as time runs out: calm plum → gold → rose in the last minute. */
 function ringColor(left: number, frac: number): string {
@@ -30,33 +32,44 @@ export function RingPage() {
   const done = ring.status === 'done'
   const urgent = ring.status === 'running' && left <= 60
   const customMin = Math.min(RING_MAX_MIN, h * 60 + m)
+  const pose = mascotPose(ringProgress(ring, now))
+  const RING = 240
+  const STROKE = 14
 
   return (
     <div className="mx-auto max-w-xl space-y-4">
       <PageHeader eyebrow="Ring" title="นับถอยหลัง" back />
 
-      <Card className="flex flex-col items-center py-6">
-        <div className={`rounded-full ${done || urgent ? 'anim-ring-pulse' : ''}`}>
-          <ProgressRing
-            value={idle ? 1 : done ? 0 : frac}
-            size={260}
-            stroke={14}
-            color={done ? '#a0465a' : ringColor(left, frac)}
-            label={done ? 'ครบเวลาแล้ว' : idle ? 'ยังไม่ได้ตั้งเวลา' : `เหลือ ${fmtRing(left)}`}
-          >
-            <div>
-              <p className={`big-num tabular-nums ${left >= 3600 ? 'text-5xl' : 'text-6xl'} ${urgent ? 'text-[#a0465a]' : ''}`} role="timer">
-                {done ? '00:00' : idle ? '--:--' : fmtRing(left)}
-              </p>
-              <p className="mt-1 text-xs text-soft">
-                {done ? 'ครบเวลาแล้ว!' : ring.status === 'paused' ? 'พักอยู่' : idle ? 'เลือกเวลาด้านล่าง' : `จาก ${fmtRing(ring.durationSec)}`}
-              </p>
-            </div>
-          </ProgressRing>
+      <Card className="overflow-hidden !p-0">
+        <div className="relative flex justify-center px-4 pb-16 pt-6">
+          <DesertScene />
+          <div className={`relative rounded-full ${done || urgent ? 'anim-ring-pulse' : ''}`}>
+            <ProgressRing
+              value={idle ? 1 : done ? 0 : frac}
+              size={RING}
+              stroke={STROKE}
+              track="rgba(255,255,255,0.6)"
+              color={done ? '#a0465a' : ringColor(left, frac)}
+              label={done ? 'ครบเวลาแล้ว' : idle ? 'ยังไม่ได้ตั้งเวลา' : `เหลือ ${fmtRing(left)}`}
+            >
+              <div className="absolute overflow-hidden rounded-full" style={{ inset: STROKE - 1 }}>
+                <SunSunRise pose={pose} done={done} />
+              </div>
+              <div className="relative -mt-20">
+                <p className={`big-num tabular-nums ${left >= 3600 ? 'text-4xl' : 'text-5xl'} ${urgent ? 'text-[#a0465a]' : ''}`} role="timer">
+                  {done ? '00:00' : idle ? '--:--' : fmtRing(left)}
+                </p>
+                <p className="mt-1 text-xs text-soft">
+                  {done ? 'ครบเวลาแล้ว!' : ring.status === 'paused' ? 'พักอยู่' : idle ? 'เลือกเวลาด้านล่าง' : `จาก ${fmtRing(ring.durationSec)}`}
+                </p>
+              </div>
+            </ProgressRing>
+          </div>
+          <ComingMelt pose={pose} running={ring.status === 'running'} />
         </div>
 
         {!idle && (
-          <div className="mt-5 flex flex-wrap justify-center gap-2">
+          <div className="flex flex-wrap justify-center gap-2 px-4 py-4">
             {ring.status === 'running' && (
               <button className="btn btn-primary" onClick={ring.pause} aria-label="พัก"><Pause size={18} /> พัก</button>
             )}
