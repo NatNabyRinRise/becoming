@@ -1,0 +1,114 @@
+import { useEffect, useState } from 'react'
+import { Pause, Play, Plus, RotateCcw, X } from 'lucide-react'
+import { PageHeader, Card } from '../../components/ui/controls'
+import { ProgressRing } from '../../components/graphics/ProgressRing'
+import { useRing } from './useRing'
+import { RING_MAX_MIN, RING_PRESETS, fmtRing, ringFraction, ringLeft } from '../../engine/ring'
+
+/** Ring colour gets more urgent as time runs out: calm plum → gold → rose in the last minute. */
+function ringColor(left: number, frac: number): string {
+  if (left <= 60) return '#a0465a'
+  if (frac <= 0.25) return '#c9a560'
+  return 'var(--c-plum)'
+}
+
+export function RingPage() {
+  const ring = useRing()
+  const [now, setNow] = useState(() => Date.now())
+  const [custom, setCustom] = useState(false)
+  const [h, setH] = useState(Math.floor(ring.lastCustomMin / 60))
+  const [m, setM] = useState(ring.lastCustomMin % 60)
+
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 250)
+    return () => clearInterval(t)
+  }, [])
+
+  const left = ringLeft(ring, now)
+  const frac = ringFraction(ring, now)
+  const idle = ring.status === 'idle'
+  const done = ring.status === 'done'
+  const urgent = ring.status === 'running' && left <= 60
+  const customMin = Math.min(RING_MAX_MIN, h * 60 + m)
+
+  return (
+    <div className="mx-auto max-w-xl space-y-4">
+      <PageHeader eyebrow="Ring" title="นับถอยหลัง" back />
+
+      <Card className="flex flex-col items-center py-6">
+        <div className={`rounded-full ${done || urgent ? 'anim-ring-pulse' : ''}`}>
+          <ProgressRing
+            value={idle ? 1 : done ? 0 : frac}
+            size={260}
+            stroke={14}
+            color={done ? '#a0465a' : ringColor(left, frac)}
+            label={done ? 'ครบเวลาแล้ว' : idle ? 'ยังไม่ได้ตั้งเวลา' : `เหลือ ${fmtRing(left)}`}
+          >
+            <div>
+              <p className={`big-num tabular-nums ${left >= 3600 ? 'text-5xl' : 'text-6xl'} ${urgent ? 'text-[#a0465a]' : ''}`} role="timer">
+                {done ? '00:00' : idle ? '--:--' : fmtRing(left)}
+              </p>
+              <p className="mt-1 text-xs text-soft">
+                {done ? 'ครบเวลาแล้ว!' : ring.status === 'paused' ? 'พักอยู่' : idle ? 'เลือกเวลาด้านล่าง' : `จาก ${fmtRing(ring.durationSec)}`}
+              </p>
+            </div>
+          </ProgressRing>
+        </div>
+
+        {!idle && (
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
+            {ring.status === 'running' && (
+              <button className="btn btn-primary" onClick={ring.pause} aria-label="พัก"><Pause size={18} /> พัก</button>
+            )}
+            {ring.status === 'paused' && (
+              <button className="btn btn-primary" onClick={ring.resume} aria-label="ไปต่อ"><Play size={18} /> ไปต่อ</button>
+            )}
+            {done && ring.durationSec > 0 && (
+              <button className="btn btn-primary" onClick={() => ring.start(Math.round(ring.durationSec / 60))}><RotateCcw size={18} /> อีกรอบ</button>
+            )}
+            <button className="btn btn-soft" onClick={() => ring.add(60)}><Plus size={16} /> 1 นาที</button>
+            <button className="btn btn-soft" onClick={() => ring.add(5 * 60)}><Plus size={16} /> 5 นาที</button>
+            <button className="btn btn-ghost" onClick={ring.reset} aria-label="หยุดและล้างเวลา"><X size={16} /> {done ? 'ปิด' : 'หยุด'}</button>
+          </div>
+        )}
+      </Card>
+
+      <Card>
+        <p className="label mb-3">{idle ? 'เริ่มนับถอยหลัง (นาที)' : 'เริ่มรอบใหม่'}</p>
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-7">
+          {RING_PRESETS.map((p) => (
+            <button key={p.min} className="btn btn-soft !px-2 text-base" onClick={() => { setCustom(false); ring.start(p.min) }}>
+              {p.label}
+            </button>
+          ))}
+          <button className={`btn ${custom ? 'btn-primary' : 'btn-soft'} !px-2 text-sm`} onClick={() => setCustom((c) => !c)} aria-expanded={custom}>
+            กำหนดเอง
+          </button>
+        </div>
+        {custom && (
+          <form
+            className="mt-3 flex flex-wrap items-end gap-2"
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (customMin < 1) return
+              ring.setCustom(customMin)
+              ring.start(customMin)
+              setCustom(false)
+            }}
+          >
+            <label className="text-xs text-soft">
+              ชั่วโมง
+              <input className="field mt-1 !w-20" type="number" inputMode="numeric" min={0} max={12} value={h} onChange={(e) => setH(Math.max(0, Math.min(12, Number(e.target.value) || 0)))} />
+            </label>
+            <label className="text-xs text-soft">
+              นาที
+              <input className="field mt-1 !w-20" type="number" inputMode="numeric" min={0} max={59} value={m} onChange={(e) => setM(Math.max(0, Math.min(59, Number(e.target.value) || 0)))} />
+            </label>
+            <button className="btn btn-primary" disabled={customMin < 1}><Play size={16} /> เริ่ม {fmtRing(customMin * 60)}</button>
+          </form>
+        )}
+        <p className="mt-3 text-[11px] text-soft">นับต่อได้แม้สลับหน้าหรือล็อกจอ เปิดแอปกลับมาเวลาก็ยังตรง ครบรอบ 5 นาทีขึ้นไปได้ +5 XP</p>
+      </Card>
+    </div>
+  )
+}

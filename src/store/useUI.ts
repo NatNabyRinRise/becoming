@@ -9,6 +9,9 @@ interface UIState {
   clearToast: () => void
   setRescue: (v: boolean) => void
   setOpportunity: (v: boolean) => void
+  /** Bumped to play a short confetti burst (combo, gift, Ring finished). */
+  burst: number
+  celebrate: () => void
 }
 
 export const useUI = create<UIState>((set) => ({
@@ -19,4 +22,6 @@ export const useUI = create<UIState>((set) => ({
   clearToast: () => set({ toast: null }),
   setRescue: (v) => set({ rescueOpen: v }),
   setOpportunity: (v) => set({ opportunityOpen: v }),
+  burst: 0,
+  celebrate: () => set((s) => ({ burst: s.burst + 1 })),
 }))

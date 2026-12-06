@@ -7,7 +7,7 @@ import { Avatar } from '../../components/companions/Avatar'
 import { COMPANIONS } from '../../data/seed'
 import { useStore } from '../../store/useStore'
 import { useUI } from '../../store/useUI'
-import { answer, useAttention } from '../../orchestration/useOrchestration'
+import { answer, rewardLine, useAttention, type AnswerReward } from '../../orchestration/useOrchestration'
 import type { AttentionItem, AttentionType, DispatchPlan, IdeaStage, RoleId } from '../../orchestration/types'
 
 export const TYPE_META: Record<AttentionType, { label: string; th: string; emoji: string; color: string }> = {
@@ -112,9 +112,12 @@ export function AttentionDetail({ item, onDone }: { item: AttentionItem; onDone:
   const nav = useNavigate()
   const [note, setNote] = useState('')
   const [pick, setPick] = useState<string | null>(item.type === 'decide' ? item.frame.recommendation.optionId : null)
-  const reply = (fn: () => void, msg: string) => {
-    fn()
-    toast(msg)
+  const celebrate = useUI((u) => u.celebrate)
+  const reply = (fn: () => AnswerReward | void, msg: string) => {
+    const r = fn()
+    const extra = r ? rewardLine(r) : ''
+    toast(extra ? `${msg} · ${extra}` : msg, r && r.xp > 0 ? 'xp' : 'info')
+    if (r && (r.combo || r.giftUnlocked)) celebrate()
     onDone()
   }
   const focus = (title: string, minutes: number) => {

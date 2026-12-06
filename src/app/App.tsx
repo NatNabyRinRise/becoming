@@ -25,6 +25,9 @@ import { ExperimentPage } from '../features/experiment/ExperimentPage'
 import { MissionsPage } from '../features/missions/MissionsPage'
 import { AccountPage, SyncConflictSheet } from '../features/account/AccountPage'
 import { CorePage } from '../features/core/CorePage'
+import { RingPage } from '../features/ring/RingPage'
+import { RingWatcher } from '../features/ring/RingWatcher'
+import { Celebration } from '../components/ui/Celebration'
 import { CompanyLinkPage } from '../features/attention/CompanyLinkPage'
 import { AttentionSheet } from '../features/attention/AttentionUI'
 import { startObserver } from '../intelligence/observer'
@@ -122,6 +125,7 @@ function Shell() {
           <Route path="/experiment" element={<ExperimentPage />} />
           <Route path="/account" element={<AccountPage />} />
           <Route path="/core" element={<CorePage />} />
+          <Route path="/ring" element={<RingPage />} />
           <Route path="/link" element={<CompanyLinkPage />} />
           <Route path="/capture" element={<CorePage initialTab="capture" />} />
           <Route path="*" element={<Navigate to="/" replace />} />
@@ -135,6 +139,8 @@ function Shell() {
       <ComebackSheet />
       <SyncConflictSheet />
       <AttentionSheet />
+      <RingWatcher />
+      <Celebration />
       <Toast />
     </div>
   )

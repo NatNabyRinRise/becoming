@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom'
-import { Sun, Play, Sparkles, LifeBuoy, ChevronRight, Moon } from 'lucide-react'
+import { Sun, Play, Sparkles, LifeBuoy, ChevronRight, Moon, AlarmClock } from 'lucide-react'
 import { Orb } from '../../components/graphics/Orb'
 import { ProgressRing } from '../../components/graphics/ProgressRing'
 import { Avatar } from '../../components/companions/Avatar'
@@ -74,9 +74,14 @@ export function HomePage() {
             {greeting(nowMin)}{s.profile.name ? `, ${s.profile.name}` : ''}
           </h1>
         </div>
-        <Link to="/rewards" className="glass rounded-full px-3 py-1.5 text-xs" aria-label={`${xp} XP ดู Reward Universe`}>
-          ✦ {xp} XP
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link to="/ring" className="glass flex h-9 w-9 items-center justify-center rounded-full" aria-label="Ring นับถอยหลัง">
+            <AlarmClock size={18} strokeWidth={1.8} />
+          </Link>
+          <Link to="/rewards" className="glass rounded-full px-3 py-1.5 text-xs" aria-label={`${xp} XP ดู Reward Universe`}>
+            ✦ {xp} XP
+          </Link>
+        </div>
       </header>
 
       {/* Becoming Orb */}
