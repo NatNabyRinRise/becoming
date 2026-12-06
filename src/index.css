@@ -91,6 +91,3 @@
 }
 @keyframes wobble { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.03, 0.97); } }
 .anim-wobble { animation: wobble 2.4s ease-in-out infinite; transform-origin: 50% 100%; }
-/* Ring scene fills the screen height so the countdown stays readable while working. */
-.ring-scene { height: max(440px, calc(100dvh - 21rem)); }
-@media (min-width: 1024px) { .ring-scene { height: max(480px, calc(100dvh - 15rem)); } }

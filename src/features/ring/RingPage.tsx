@@ -33,16 +33,19 @@ export function RingPage() {
   const customMin = Math.min(RING_MAX_MIN, h * 60 + m)
   const pose = mascotPose(ringProgress(ring, now))
   const scene = useRef<HTMLDivElement>(null)
-  const [box, setBox] = useState({ w: 360, h: 520 })
+  const [box, setBox] = useState({ w: 360 })
   useEffect(() => {
     const el = scene.current
     if (!el || typeof ResizeObserver === 'undefined') return
-    const ro = new ResizeObserver(([e]) => setBox({ w: e.contentRect.width, h: e.contentRect.height }))
+    const ro = new ResizeObserver(([e]) => setBox({ w: e.contentRect.width }))
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
   // The ring grows with the scene so the countdown reads from across the desk.
-  const RING = Math.round(Math.max(220, Math.min(box.w * 0.82, box.h * 0.6, 420)))
+  // Sized from the width and the window height; the scene is just tall enough for the ring and a strip of floor.
+  const vh = typeof window === 'undefined' ? 800 : window.innerHeight
+  const RING = Math.round(Math.max(220, Math.min(box.w * 0.78, vh * 0.42, 400)))
+  const sceneH = Math.round(RING * 1.42 + 24)
   const STROKE = Math.round(RING / 18)
   const timeSize = Math.round(RING * (left >= 3600 ? 0.17 : 0.22))
 
@@ -51,8 +54,8 @@ export function RingPage() {
       <PageHeader eyebrow="Ring" title="นับถอยหลัง" back />
 
       <Card className="overflow-hidden !rounded-[1.25rem] !p-0">
-        <div ref={scene} className="ring-scene relative flex justify-center px-4 pt-[7%]">
-          <img src={`${import.meta.env.BASE_URL}assets/ring/desert.webp`} alt="" aria-hidden="true" draggable={false} className="absolute inset-0 h-full w-full select-none object-cover object-[50%_70%]" />
+        <div ref={scene} className="relative flex justify-center px-4 pt-6" style={{ height: sceneH }}>
+          <img src={`${import.meta.env.BASE_URL}assets/ring/desert.webp`} alt="" aria-hidden="true" draggable={false} className="absolute inset-0 h-full w-full select-none object-cover object-[50%_88%]" />
           <div className={`relative h-fit rounded-full ${done || urgent ? 'anim-ring-pulse' : ''}`}>
             <ProgressRing
               value={idle ? 1 : done ? 0 : frac}
@@ -79,19 +82,19 @@ export function RingPage() {
         </div>
 
         {!idle && (
-          <div className="flex flex-wrap justify-center gap-2 px-4 py-4">
+          <div className="flex flex-wrap justify-center gap-1.5 px-3 py-3 sm:gap-2 sm:px-4 sm:py-4">
             {ring.status === 'running' && (
-              <button className="btn btn-primary" onClick={ring.pause} aria-label="พัก"><Pause size={18} /> พัก</button>
+              <button className="btn btn-primary !px-4" onClick={ring.pause} aria-label="พัก"><Pause size={18} /> พัก</button>
             )}
             {ring.status === 'paused' && (
-              <button className="btn btn-primary" onClick={ring.resume} aria-label="ไปต่อ"><Play size={18} /> ไปต่อ</button>
+              <button className="btn btn-primary !px-4" onClick={ring.resume} aria-label="ไปต่อ"><Play size={18} /> ไปต่อ</button>
             )}
             {done && ring.durationSec > 0 && (
               <button className="btn btn-primary" onClick={() => ring.start(Math.round(ring.durationSec / 60))}><RotateCcw size={18} /> อีกรอบ</button>
             )}
-            <button className="btn btn-soft" onClick={() => ring.add(60)}><Plus size={16} /> 1 นาที</button>
-            <button className="btn btn-soft" onClick={() => ring.add(5 * 60)}><Plus size={16} /> 5 นาที</button>
-            <button className="btn btn-ghost" onClick={ring.reset} aria-label="หยุดและล้างเวลา"><X size={16} /> {done ? 'ปิด' : 'หยุด'}</button>
+            <button className="btn btn-soft !px-3 sm:!px-4" onClick={() => ring.add(60)}><Plus size={16} /> 1 นาที</button>
+            <button className="btn btn-soft !px-3 sm:!px-4" onClick={() => ring.add(5 * 60)}><Plus size={16} /> 5 นาที</button>
+            <button className="btn btn-ghost !px-3 sm:!px-4" onClick={ring.reset} aria-label="หยุดและล้างเวลา"><X size={16} /><span className="hidden min-[400px]:inline">{done ? 'ปิด' : 'หยุด'}</span></button>
           </div>
         )}
       </Card>
