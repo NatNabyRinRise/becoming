@@ -112,3 +112,25 @@ export function bestDay(events: WriteBackEvent[]): number {
   for (const e of events) if (isProgress(e.payload)) per.set(e.localDate, (per.get(e.localDate) ?? 0) + 1)
   return Math.max(0, ...per.values())
 }
+
+export interface TodayProgressInput {
+  blocksDone: number
+  blocksTotal: number
+  /** 'none' = no One Thing picked today: it is left out instead of holding the ring down. */
+  oneThing: 'none' | 'open' | 'done'
+  /** AI COS / plan steps moved forward today. */
+  steps: number
+}
+
+/**
+ * Home "Today" ring, 0..1. Three parts:
+ * My Day routines (1 each), the One Thing (weight 3, only if picked),
+ * and plan steps (1 each, out of a daily goal of GIFT_STEPS; more steps raise the goal).
+ */
+export function todayProgress(i: TodayProgressInput): number {
+  const stepGoal = Math.max(GIFT_STEPS, i.steps)
+  const oneW = i.oneThing === 'none' ? 0 : 3
+  const total = i.blocksTotal + oneW + stepGoal
+  const done = i.blocksDone + (i.oneThing === 'done' ? oneW : 0) + i.steps
+  return total > 0 ? Math.min(1, done / total) : 0
+}

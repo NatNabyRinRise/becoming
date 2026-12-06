@@ -126,3 +126,19 @@ describe('Combo + gift from AI COS steps (store)', () => {
     expect(S().transactions.filter((t) => t.sourceEventId.startsWith('combo:') && t.rewardType === 'xp')).toHaveLength(1)
   })
 })
+
+describe('Home Today ring', () => {
+  it('counts AI COS steps, and leaves an unpicked One Thing out', async () => {
+    const { todayProgress } = await import('../engine/rewards/highlights')
+    // no routines, no One Thing, 3 plan steps → full ring
+    expect(todayProgress({ blocksDone: 0, blocksTotal: 0, oneThing: 'none', steps: 3 })).toBe(1)
+    // nothing done yet
+    expect(todayProgress({ blocksDone: 0, blocksTotal: 4, oneThing: 'none', steps: 0 })).toBe(0)
+    // 2 of 4 routines + 3 steps, no One Thing: 5/7
+    expect(todayProgress({ blocksDone: 2, blocksTotal: 4, oneThing: 'none', steps: 3 })).toBeCloseTo(5 / 7)
+    // picked but open One Thing still weighs 3
+    expect(todayProgress({ blocksDone: 0, blocksTotal: 0, oneThing: 'open', steps: 3 })).toBeCloseTo(3 / 6)
+    // more steps than the goal never pass 100%
+    expect(todayProgress({ blocksDone: 1, blocksTotal: 1, oneThing: 'done', steps: 8 })).toBe(1)
+  })
+})
