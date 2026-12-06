@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom'
-import { Home, CalendarDays, Users, Sprout, UserRound, LifeBuoy, Sparkles, Briefcase, BookOpen, Gift, Moon, Settings } from 'lucide-react'
+import { Home, CalendarDays, Users, Sprout, UserRound, LifeBuoy, Sparkles, Briefcase, BookOpen, Gift, Moon, Settings, AlarmClock } from 'lucide-react'
 import { useUI } from '../../store/useUI'
 
 export const PRIMARY = [
@@ -11,6 +11,7 @@ export const PRIMARY = [
 ]
 
 const SECONDARY = [
+  { to: '/ring', label: 'Ring', icon: AlarmClock },
   { to: '/founder', label: 'Founder Mode', icon: Briefcase },
   { to: '/journal', label: 'Journal', icon: BookOpen },
   { to: '/rewards', label: 'Reward Universe', icon: Gift },

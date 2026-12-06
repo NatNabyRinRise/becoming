@@ -8,6 +8,7 @@ import type { DayItem } from '../engine/scheduling/day'
 import type { AttentionItem, BusinessContext, PersonalContext, RoleId, SourceRef, WriteBackPayload } from './types'
 import { loadContext, sinkFor, type SourceStatus } from './sources'
 import { buildQueue, type Queue } from './roles/j'
+import { COMBOS, GIFT_STEPS, comboFor, isProgress, nextCombo, stepsOn } from '../engine/rewards/highlights'
 import { makeEvent, makeSuggestion, markDelivered, pendingEvents, recordEvent } from './writeback'
 
 // ── Business context (read from the AI Company; not persisted — the source is the truth) ──
@@ -136,8 +137,16 @@ export function sendOutbox(): Promise<void> {
 
 const XP_FOR: Partial<Record<WriteBackPayload['kind'], number>> = { action: 10, review: 10, decision: 15, life: 10, idea: 5 }
 
+export interface AnswerReward {
+  xp: number
+  /** Steps moved forward today, this one included (0 when the answer was not progress). */
+  steps: number
+  combo: (typeof COMBOS)[number] | null
+  giftUnlocked: boolean
+}
+
 /** Eve answers an attention item. Stored as an event for the original source (spec §10). */
-export function answer(item: AttentionItem, payload: WriteBackPayload): void {
+export function answer(item: AttentionItem, payload: WriteBackPayload): AnswerReward {
   const s = st()
   const now = s.now()
   const today = s.today()
@@ -147,15 +156,34 @@ export function answer(item: AttentionItem, payload: WriteBackPayload): void {
     if (payload.kind === 'action' && payload.outcome === 'deferred') next = { ...next, snoozed: { ...next.snoozed, [item.key]: addDays(today, 1) } }
     return next
   })
-  const positive =
-    (payload.kind === 'action' && payload.outcome === 'done') ||
-    payload.kind === 'review' ||
-    payload.kind === 'decision' ||
-    (payload.kind === 'life' && payload.outcome === 'done') ||
-    payload.kind === 'idea'
-  const xp = XP_FOR[payload.kind]
-  if (positive && xp) s.awardEvent(`attn:${item.key}:${payload.kind}:${today}`, xp, item.title)
+  const out: AnswerReward = { xp: 0, steps: 0, combo: null, giftUnlocked: false }
+  const base = XP_FOR[payload.kind]
+  if (isProgress(payload)) {
+    if (base && s.awardEvent(`attn:${item.key}:${payload.kind}:${today}`, base, item.title)) out.xp += base
+    out.steps = stepsOn(st().orchestration.events, today)
+    // every few steps in a day pays a one-time combo bonus
+    const c = comboFor(out.steps)
+    if (c && s.awardEvent(`combo:${today}:${c.at}`, c.bonus, `${c.label} วันนี้`)) {
+      out.xp += c.bonus
+      out.combo = c
+    }
+    // a day of real progress opens the Mystery Gift even without a One Thing
+    if (out.steps >= GIFT_STEPS) out.giftUnlocked = s.unlockGift(today)
+  }
   void sendOutbox()
+  return out
+}
+
+/** One short line for the toast after an answer. */
+export function rewardLine(r: AnswerReward): string {
+  const parts: string[] = []
+  if (r.combo) parts.push(`${r.combo.label}! +${r.combo.bonus} XP`)
+  if (r.giftUnlocked) parts.push('ปลดล็อก Mystery Gift แล้ว 🎁')
+  if (!parts.length && r.steps > 0) {
+    const n = nextCombo(r.steps)
+    parts.push(n ? `+${r.xp} XP · วันนี้ ${r.steps} ขั้น อีก ${n.at - r.steps} ขั้นได้ ${n.label}` : `+${r.xp} XP · วันนี้ ${r.steps} ขั้นแล้ว`)
+  }
+  return parts.join(' · ')
 }
 
 /** Hide items from today (Rescue "Drop / Delay"). Action items also tell the AI Company they were deferred. */

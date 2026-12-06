@@ -95,6 +95,8 @@ export interface Actions {
   addReward: (title: string, cost: number) => void
   deleteReward: (id: string) => void
   awardEvent: (sourceEventId: string, amount: number, reason: string) => boolean
+  /** Unlock a day's Mystery Gift (One Thing done, or enough plan steps). Returns true if it was newly unlocked. */
+  unlockGift: (date?: string) => boolean
 
   saveDebrief: (r: Omit<DailyReview, 'id' | 'localDate'>) => void
   saveWeekly: (r: Omit<WeeklyReviewRecord, 'createdAt'>) => void
@@ -537,6 +539,12 @@ export const useStore = create<Store>()(
         addReward: (title, cost) => set({ rewards: [...get().rewards, { id: uid('rw_custom'), title, cost, type: 'personal', unlockCondition: 'ใช้เหรียญ', status: 'available' } satisfies Reward] }),
         deleteReward: (id) => set({ rewards: get().rewards.filter((r) => r.id !== id) }),
         awardEvent: (sid, amount, reason) => award(sid, amount, reason),
+        unlockGift: (date) => {
+          const d = date ?? today()
+          if (get().gifts[d]?.unlocked) return false
+          set({ gifts: { ...get().gifts, [d]: { unlocked: true, revealedRewardId: null, revealedAt: null } } })
+          return true
+        },
 
         saveDebrief: (r) => {
           const d = today()

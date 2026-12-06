@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom'
-import { Sun, Play, Sparkles, LifeBuoy, ChevronRight, Moon } from 'lucide-react'
+import { Sun, Play, Sparkles, LifeBuoy, ChevronRight, Moon, AlarmClock } from 'lucide-react'
 import { Orb } from '../../components/graphics/Orb'
 import { ProgressRing } from '../../components/graphics/ProgressRing'
 import { Avatar } from '../../components/companions/Avatar'
@@ -8,6 +8,8 @@ import { useUI } from '../../store/useUI'
 import { useFollowUps, useToday } from '../../hooks/useToday'
 import { homeMessage } from '../../engine/companions'
 import { orbStage, totals } from '../../engine/rewards'
+import { GIFT_STEPS, stepsOn, todayProgress } from '../../engine/rewards/highlights'
+import { useState } from 'react'
 import { COMPANIONS } from '../../data/seed'
 import { CoreNudge } from '../core/CoreNudge'
 import { AttentionBoard } from '../attention/AttentionBoard'
@@ -27,8 +29,14 @@ export function HomePage() {
 
   const counted = items.filter((i) => i.entry.status !== 'rescheduled')
   const doneBlocks = counted.filter((i) => i.entry.status === 'done').length
-  const oneDone = oneThing?.status === 'done' ? 1 : 0
-  const progress = counted.length + 1 > 0 ? (doneBlocks + oneDone * 3) / (counted.length + 3) : 0
+  const stepsToday = stepsOn(s.orchestration.events, date)
+  const progress = todayProgress({
+    blocksDone: doneBlocks,
+    blocksTotal: counted.length,
+    oneThing: !oneThing ? 'none' : oneThing.status === 'done' ? 'done' : 'open',
+    steps: stepsToday,
+  })
+  const [showToday, setShowToday] = useState(false)
   const upcoming = items.find((i) => i.entry.status === 'pending' && i.start !== null && i.start >= nowMin && i.block.flexibility === 'fixed') ?? null
   const gift = s.gifts[date]
   const msg = homeMessage({
@@ -74,9 +82,14 @@ export function HomePage() {
             {greeting(nowMin)}{s.profile.name ? `, ${s.profile.name}` : ''}
           </h1>
         </div>
-        <Link to="/rewards" className="glass rounded-full px-3 py-1.5 text-xs" aria-label={`${xp} XP ดู Reward Universe`}>
-          ✦ {xp} XP
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link to="/ring" className="glass flex h-9 w-9 items-center justify-center rounded-full" aria-label="Ring นับถอยหลัง">
+            <AlarmClock size={18} strokeWidth={1.8} />
+          </Link>
+          <Link to="/rewards" className="glass rounded-full px-3 py-1.5 text-xs" aria-label={`${xp} XP ดู Reward Universe`}>
+            ✦ {xp} XP
+          </Link>
+        </div>
       </header>
 
       {/* Becoming Orb */}
@@ -86,14 +99,24 @@ export function HomePage() {
         <dl className="mt-5 grid w-full grid-cols-4 gap-2 text-center">
           <Stat label="Journey" value={`${journeyDay}`} sub="วัน" />
           <Stat label="Energy" value={checkIn ? `${checkIn.energy}` : '–'} sub={checkIn ? '%' : 'ยังไม่เช็ก'} />
-          <div className="flex flex-col items-center">
-            <ProgressRing value={progress} size={52} label={`ความคืบหน้าวันนี้ ${Math.round(progress * 100)}%`}>
+          <button type="button" className="flex flex-col items-center" onClick={() => setShowToday((v) => !v)} aria-expanded={showToday} aria-label={`ความคืบหน้าวันนี้ ${Math.round(progress * 100)}% แตะเพื่อดูว่านับจากอะไร`}>
+            <ProgressRing value={progress} size={52}>
               <span className="text-sm">{Math.round(progress * 100)}</span>
             </ProgressRing>
-            <dt className="mt-1 text-[11px] text-soft">Today</dt>
-          </div>
+            <dt className="mt-1 text-[11px] text-soft">Today<br />วันนี้คืบหน้า</dt>
+          </button>
           <Stat label="One Thing" value={oneThing ? (oneThing.status === 'done' ? '✓' : oneThing.status === 'in_progress' ? '◐' : '○') : '–'} sub={oneThing ? (oneThing.status === 'done' ? 'สำเร็จ' : 'รอทำ') : 'ยังไม่เลือก'} />
         </dl>
+        {showToday && (
+          <div className="glass mt-3 w-full rounded-[1.25rem] p-3 text-xs">
+            <p className="mb-1.5 text-soft">วง Today นับจาก 3 อย่างนี้</p>
+            <ul className="grid grid-cols-3 gap-2 text-center">
+              <li><p className="big-num text-lg">{stepsToday}/{Math.max(GIFT_STEPS, stepsToday)}</p><p className="text-soft">งานแผน AI COS</p></li>
+              <li><p className="big-num text-lg">{doneBlocks}/{counted.length}</p><p className="text-soft">กิจวัตร My Day</p></li>
+              <li><p className="big-num text-lg">{!oneThing ? '–' : oneThing.status === 'done' ? '✓' : '○'}</p><p className="text-soft">One Thing{!oneThing ? ' (ไม่นับ)' : ''}</p></li>
+            </ul>
+          </div>
+        )}
       </section>
 
       {/* Companion message (one, most relevant) */}
